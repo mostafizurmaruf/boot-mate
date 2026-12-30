@@ -1,0 +1,16 @@
+{
+  "name": "server-setup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple VPS control panel that runs on your computer and manages servers over SSH",
+  "author": "Mostafizur Rahman Maruf (https://github.com/mostafizurmaruf)",
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "ssh2": "^2.0.0"
+  }
+}

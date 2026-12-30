@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='1' width='16' height='6' rx='1.5' fill='%230b7a66'/%3E%3Crect y='9' width='16' height='6' rx='1.5' fill='%230b7a66'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <h1 id="brand">Server Panel</h1>
+  <nav id="tabs" aria-label="Sections" hidden></nav>
+  <div id="rack">
+    <h2>Servers</h2>
+    <nav id="servers" aria-label="Servers"></nav>
+    <button id="add-server"></button>
+    <button id="open-guide" class="quiet"></button>
+  </div>
+</aside>
+<main>
+  <header id="head" hidden>
+    <div><h2 id="title"></h2><p id="subtitle"></p></div>
+    <button id="remove-server" class="quiet"></button>
+  </header>
+  <section id="view"></section>
+</main>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+<script src="chart.js"></script>
+<script src="dashboard.js"></script>
+<script src="files.js"></script>
+<script src="job.js"></script>
+<script src="setup.js"></script>
+<script src="database.js"></script>
+<script src="logs.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
