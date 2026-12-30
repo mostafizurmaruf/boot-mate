@@ -69,7 +69,7 @@ open_browser() {
 
 # Already running: just open it.
 page="$(mktemp)"
-if fetch "http://localhost:$PORT/" "$page" 2>/dev/null && grep -q '<title>Server Panel</title>' "$page"; then
+if fetch "http://localhost:$PORT/" "$page" 2>/dev/null && grep -q '<title>BootMate</title>' "$page"; then
   rm -f "$page"
   echo "Already running: http://localhost:$PORT"
   open_browser

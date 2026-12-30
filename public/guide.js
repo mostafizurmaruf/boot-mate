@@ -49,7 +49,7 @@ const GITHUB_MARK = 'M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.
 
 // Version and GitHub link, above the guide. Change them here.
 const VERSION = '1.0.0';
-const GITHUB = 'https://github.com/mostafizurmaruf';
+const GITHUB = 'https://github.com/mostafizurmaruf/boot-mate';
 
 function aboutBar() {
   return h('div.card.about', {},

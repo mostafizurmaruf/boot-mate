@@ -1,4 +1,4 @@
-# Server Panel
+# BootMate
 
 A simple VPS control panel that runs on your own computer and manages your servers over SSH. There is no panel to install on the server, no extra port to open, and no account to create.
 
@@ -24,8 +24,8 @@ A simple VPS control panel that runs on your own computer and manages your serve
 You need Linux with `curl` or `wget`. If Node.js 20 or newer is missing, the start script downloads it into the project folder. Root is not needed.
 
 ```bash
-git clone https://github.com/mostafizurmaruf/server-setup.git
-cd server-setup
+git clone https://github.com/mostafizurmaruf/boot-mate.git
+cd boot-mate
 ./start.sh
 ```
 
