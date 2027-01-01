@@ -104,7 +104,7 @@ function welcome() {
 
 $('#brand').prepend(icon('server'));
 $('#add-server').append(...withIcon('plus', 'Add server'));
-$('#remove-server').append(...withIcon('x', 'Remove from list'));
+$('#remove-server').append(icon('trash-2'));
 $('#open-guide').append(...withIcon('key-round', 'SSH key guide'));
 $('#open-guide').onclick = openGuide;
 $('#add-server').onclick = addServer;
