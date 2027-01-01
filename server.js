@@ -128,6 +128,10 @@ one.post('/logs/clear', async (req, res) => res.json(await logs.clear(req.params
 one.get('/databases', async (req, res) => res.json(await database.status(req.params.id)));
 one.post('/databases', async (req, res) => res.json((await database.create(req.params.id, req.body)) || {}));
 one.post('/databases/delete', async (req, res) => res.json((await database.remove(req.params.id, req.body.name)) || {}));
+one.get('/databases/dump', async (req, res) => {
+  if (req.query.check) return res.json((await database.checkDump(req.params.id, req.query.name)) || {});
+  await database.dump(req.params.id, req.query.name, res);
+});
 one.post('/phpmyadmin', async (req, res) => res.json(await database.openPma(req.params.id)));
 
 api.use((req, res) => res.status(404).json({ error: 'Not found' }));

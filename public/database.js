@@ -93,7 +93,16 @@ function databaseView(view, server, alive) {
           h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'User'), h('th.num', {}, 'Tables'), h('th.num', {}, 'Size'), h('th', {}, ''))),
           h('tbody', {}, s.databases.map((d) => h('tr', {},
             h('td', {}, d.name), h('td', {}, d.users.join(', ') || 'none'), h('td.num', {}, d.tables), h('td.num', {}, bytes(d.size)),
-            h('td.num', {}, h('button.danger', { onclick: () => remove(d) }, withIcon('trash-2', 'Delete'))))))))));
+            h('td', {}, h('div.row', { style: 'justify-content:flex-end;flex-wrap:nowrap' },
+              h('button', { title: 'Download as .sql.gz', onclick: (e) => busy(e.currentTarget, () => download(d)) }, withIcon('download', 'Download')),
+              h('button.danger', { onclick: () => remove(d) }, withIcon('trash-2', 'Delete')))))))))));
+  }
+
+  async function download(d) {
+    const url = `${base}/databases/dump?name=${encodeURIComponent(d.name)}`;
+    await api('GET', `${url}&check=1`);
+    h('a', { href: `/api${url}`, download: '' }).click();
+    toast(`Downloading ${d.name}. Your browser shows when it is done.`);
   }
 
   function openPma(s, button) {
