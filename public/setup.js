@@ -5,7 +5,16 @@ const SOFTWARE = [
   { key: 'certbot', action: 'install-certbot', label: 'Certbot (free SSL)' },
   { key: 'pma', action: 'install-phpmyadmin', label: 'phpMyAdmin' },
 ];
-const missingSoftware = (s) => (s.apt ? SOFTWARE.filter((x) => !s[x.key]) : []);
+const missingSoftware = (s) => (s.apt && !s.panel ? SOFTWARE.filter((x) => !s[x.key]) : []);
+
+// For a server that another control panel already manages: where to log in, and why Setup is off.
+function panelCard(panel, ...buttons) {
+  return h('div.card', {}, h('div.row.spread', {},
+    h('div', {}, h('h3', {}, withIcon('layout-dashboard', `${panel.name} is installed on this server`)),
+      h('p', {}, 'Log in to it for websites, SSL and software: ', h('a', { href: panel.url, target: '_blank', rel: 'noreferrer' }, panel.url)),
+      h('p.muted', {}, `BootMate does not install software or change websites here, so it cannot break what ${panel.name} manages. If the page does not open, allow port ${panel.port} in your provider's firewall.`)),
+    h('div.row', {}, h('button.primary', { onclick: () => window.open(panel.url, '_blank', 'noopener,noreferrer') }, withIcon('external-link', `Open ${panel.name}`)), buttons)));
+}
 
 function askInstall(missing, server, start) {
   const ticked = (v) => ({ actions: Object.keys(v).filter((k) => v[k]) });
@@ -20,17 +29,26 @@ function askInstall(missing, server, start) {
 
 // Shown on the dashboard when a server is missing something, until installed or dismissed.
 async function setupNotice(box, server, alive) { // called once the first numbers are in
-  const key = `noNotice:${server.id}`;
-  if (localStorage[key]) return;
-  let missing;
-  try { missing = missingSoftware(await api('GET', `/servers/${server.id}/setup?recent=1`)); } catch { return; } // Setup shows the error itself
-  if (!alive() || !missing.length) return;
+  let key = `noNotice:${server.id}`;
+  const panelKey = `noPanelNotice:${server.id}`;
+  if (localStorage[key] && localStorage[panelKey]) return;
+  const hide = () => h('button', { onclick: () => { localStorage[key] = '1'; box.replaceChildren(); } }, withIcon('eye-off', 'Do not show again'));
+  let s;
+  try { s = await api('GET', `/servers/${server.id}/setup?recent=1`); } catch { return; } // Setup shows the error itself
+  if (!alive()) return;
+  if (s.panel) {
+    key = panelKey;
+    if (!localStorage[key]) box.replaceChildren(panelCard(s.panel, hide()));
+    return;
+  }
+  const missing = missingSoftware(s);
+  if (localStorage[key] || !missing.length) return;
   box.replaceChildren(h('div.card', {}, h('div.row.spread', {},
     h('div', {}, h('h3', {}, missing.length === SOFTWARE.length ? 'This server is not set up yet' : 'Some software is not installed'),
       h('p.muted', {}, `Missing: ${missing.map((x) => x.label.replace(/ \(.*/, '')).join(', ')}`)),
     h('div.row', {},
       h('button.primary', { onclick: () => askInstall(missing, server, async (url, body) => { await api('POST', `/servers/${server.id}${url}`, body); openTab('Setup'); }) }, withIcon('download', 'Install')),
-      h('button', { onclick: () => { localStorage[key] = '1'; box.replaceChildren(); } }, withIcon('eye-off', 'Do not show again'))))));
+      hide()))));
 }
 
 function setupView(view, server, alive) {
@@ -71,9 +89,14 @@ function setupView(view, server, alive) {
 
   function render(s) {
     const missing = missingSoftware(s);
-    more.replaceChildren(...(missing.length ? [h('div.card', {}, h('div.row.spread', {},
+    more.replaceChildren(...(s.panel ? [panelCard(s.panel)] : missing.length ? [h('div.card', {}, h('div.row.spread', {},
       h('p', {}, `Not installed: ${missing.map((x) => x.label.replace(/ \(.*/, '')).join(', ')}`),
       h('button.primary', { disabled: job.running, 'data-job': 'all', onclick: () => askInstall(missing, server, start) }, withIcon('download', 'Install all'))))] : []));
+    if (s.panel) {
+      steps.replaceChildren();
+      sites.replaceChildren();
+      return;
+    }
     if (!s.apt) {
       steps.replaceChildren(h('div.card', {}, h('p', {}, 'Setup works on Ubuntu and Debian servers only. The dashboard and files still work here.')));
       sites.replaceChildren();

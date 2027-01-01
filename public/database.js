@@ -8,8 +8,9 @@ function databaseView(view, server, alive) {
   const base = `/servers/${server.id}`;
   const top = h('div.steps', {}, loading('Reading the databases'));
   const list = h('div');
+  const other = h('div');
   const job = jobPanel(view, server, alive, () => reload());
-  view.replaceChildren(top, job.el, list);
+  view.replaceChildren(other, top, job.el, list);
 
   async function load() {
     const s = await api('GET', `${base}/databases`);
@@ -20,6 +21,7 @@ function databaseView(view, server, alive) {
   });
 
   function render(s) {
+    other.replaceChildren(...(s.panel ? [panelCard(s.panel)] : []));
     if (!s.apt) {
       top.replaceChildren(h('div.card', {}, h('p', {}, 'Databases can be managed on Ubuntu and Debian servers only.')));
       list.replaceChildren();
@@ -34,13 +36,13 @@ function databaseView(view, server, alive) {
         h('div.row.spread', {}, h('h3', {}, withIcon('database', s.engine || 'MySQL')), h(`span.badge${s.engine ? (on ? '.on' : '.off') : ''}`, {}, s.engine ? (on ? 'Running' : 'Stopped') : 'Not installed')),
         h('p.muted', {}, s.engine ? `Version ${s.version}` : 'The database server for WordPress, Laravel and similar.'),
         h('div.row', {}, !s.engine
-          ? [h('button.primary', { disabled: job.running, 'data-job': 'install', onclick: (e) => busy(e.currentTarget, () => job.start('/install', { actions: ['install-mysql'] })) }, withIcon('download', 'Install MySQL')),
-            h('button', { disabled: job.running, 'data-job': 'preview', onclick: (e) => busy(e.currentTarget, () => preview(server, 'install', { actions: ['install-mysql'] }, alive)) }, withIcon('eye', 'Preview'))]
+          ? [h('button.primary', { disabled: job.running || !!s.panel, 'data-job': s.panel ? 'blocked' : 'install', onclick: (e) => busy(e.currentTarget, () => job.start('/install', { actions: ['install-mysql'] })) }, withIcon('download', 'Install MySQL')),
+            h('button', { disabled: job.running || !!s.panel, 'data-job': s.panel ? 'blocked' : 'preview', onclick: (e) => busy(e.currentTarget, () => preview(server, 'install', { actions: ['install-mysql'] }, alive)) }, withIcon('eye', 'Preview'))]
           : on ? [service('Restart', 'restart', 'rotate-cw'), service('Stop', 'stop', 'square')] : service('Start', 'start', 'play'))),
       h('div.card', {},
         h('div.row.spread', {}, h('h3', {}, withIcon('table-2', 'phpMyAdmin')), h(`span.badge${s.pma ? '.on' : ''}`, {}, s.pma ? 'Installed' : 'Not installed')),
-        h('p.muted', {}, !s.engine ? 'Install MySQL first.' : 'Log in with a database user you created below. It opens through SSH and is not public.'),
-        h('div.row', {}, h('button.primary', { disabled: job.running || !s.engine, 'data-job': s.engine ? 'pma' : 'blocked', onclick: (e) => openPma(s, e.currentTarget) }, withIcon('external-link', 'Open phpMyAdmin')))));
+        h('p.muted', {}, s.panel && !s.pma ? `Use the database tools in ${s.panel.name}.` : !s.engine ? 'Install MySQL first.' : 'Log in with a database user you created below. It opens through SSH and is not public.'),
+        h('div.row', {}, h('button.primary', { disabled: job.running || !s.engine || (!!s.panel && !s.pma), 'data-job': s.engine && (s.pma || !s.panel) ? 'pma' : 'blocked', onclick: (e) => openPma(s, e.currentTarget) }, withIcon('external-link', 'Open phpMyAdmin')))));
 
     list.replaceChildren(h('div.card', {},
       h('div.row.spread', {}, h('h3', {}, withIcon('list', 'Databases')), h('button.primary', { disabled: !on, onclick: () => create() }, withIcon('plus', 'Create database'))),

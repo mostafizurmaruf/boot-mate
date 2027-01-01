@@ -109,11 +109,11 @@ one.get('/download', async (req, res) => files.download(req.params.id, req.query
 
 one.get('/setup', async (req, res) => res.json(await (req.query.recent ? setup.cachedStatus : setup.status)(req.params.id)));
 one.get('/job', (req, res) => res.json(setup.job(req.params.id)));
-one.post('/install', (req, res) => res.json(setup.install(req.params.id, req.body.actions)));
+one.post('/install', async (req, res) => res.json(await setup.install(req.params.id, req.body.actions)));
 one.post('/service', async (req, res) => res.json((await setup.service(req.params.id, req.body.name, req.body.action)) || {}));
 one.post('/sites', async (req, res) => res.json((await setup.addSite(req.params.id, req.body.domains, !!req.body.php)) || {}));
 one.post('/sites/delete', async (req, res) => res.json((await setup.removeSite(req.params.id, req.body.name)) || {}));
-one.post('/sites/ssl', (req, res) => res.json(setup.ssl(req.params.id, req.body.name, req.body.domains, req.body.email)));
+one.post('/sites/ssl', async (req, res) => res.json(await setup.ssl(req.params.id, req.body.name, req.body.domains, req.body.email)));
 
 // Shows what an action would do. A separate address, so a preview can never fall through to the real action.
 const previews = { ...setup.previews, ...database.previews };

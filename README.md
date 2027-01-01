@@ -11,6 +11,7 @@ A simple VPS control panel that runs on your own computer and manages your serve
 - **Setup**: install Nginx, PHP and Certbot with a click, add websites, and turn on free SSL
 - **Database**: install MySQL, create databases and users, and open phpMyAdmin privately through SSH
 - **Preview**: see what an install, website, SSL or database action would do, with its exact commands, before anything changes
+- **Other panels**: finds aaPanel, CloudPanel, HestiaCP, CyberPanel and others, shows their login address, and leaves their websites and software alone
 - **Logs**: live Nginx, PHP, MySQL and system errors in one place
 - **Several servers**: switch between them from the sidebar
 - **SSH key guide**: commands to copy if you have never made a key
