@@ -115,6 +115,13 @@ one.post('/sites', async (req, res) => res.json((await setup.addSite(req.params.
 one.post('/sites/delete', async (req, res) => res.json((await setup.removeSite(req.params.id, req.body.name)) || {}));
 one.post('/sites/ssl', (req, res) => res.json(setup.ssl(req.params.id, req.body.name, req.body.domains, req.body.email)));
 
+// Shows what an action would do. A separate address, so a preview can never fall through to the real action.
+const previews = { ...setup.previews, ...database.previews };
+one.post('/preview/:what', async (req, res) => {
+  if (!Object.hasOwn(previews, req.params.what)) throw new AppError(404, 'Unknown preview');
+  res.json(await previews[req.params.what](req.params.id, req.body || {}));
+});
+
 one.get('/logs', async (req, res) => res.json(await logs.read(req.params.id, req.query.source)));
 one.post('/logs/clear', async (req, res) => res.json(await logs.clear(req.params.id, req.body.source)));
 

@@ -110,8 +110,25 @@ async function busy(button, fn) {
   }
 }
 
+// Asks the server what an action would do, without doing it, and shows the answer.
+async function preview(server, what, body, wanted = () => true) {
+  const p = await api('POST', `/servers/${server.id}/preview/${what}`, body);
+  if (!wanted()) return;
+  const packages = p.packages.map((x) => `${x.change.padEnd(8)} ${x.name} ${x.version || ''}`.trim());
+  const removed = p.packages.filter((x) => x.change === 'remove').length;
+  showDialog(h('dialog.preview', {}, h('form', { method: 'dialog' },
+    h('h3', {}, 'Preview'),
+    h('p.muted', {}, 'Nothing has been changed on the server.'),
+    p.problems.length > 0 && h('div', {}, h('p.error', {}, 'This would not work right now:'), h('ul.error', {}, p.problems.map((t) => h('li', {}, t)))),
+    p.notes.length > 0 && h('div', {}, h('p', {}, p.problems.length ? 'Once that is solved:' : 'What would happen:'), h('ul', {}, p.notes.map((t) => h('li', {}, t)))),
+    packages.length > 0 && h('details', {}, h('summary', {}, `${packages.length} ${packages.length === 1 ? 'package' : 'packages'} would change${removed ? `, ${removed} of them removed` : ''}`), h('pre', { tabIndex: 0 }, packages.join('\n'))),
+    h('details', {}, h('summary', {}, 'Exact commands'), h('pre', { tabIndex: 0 }, p.commands)),
+    h('div.actions', {}, h('button.primary', {}, 'Close')))));
+}
+
 // Form dialog. onSubmit gets the values; the dialog stays open and shows the message if it throws.
-function ask({ title, text, fields = [], submit = 'OK', danger, onSubmit }) {
+// onPreview(values, isOpen) adds a Preview button, which leaves the dialog open.
+function ask({ title, text, fields = [], submit = 'OK', danger, onSubmit, onPreview }) {
   const error = h('p.error', { hidden: true });
   const inputs = fields.map((f) => {
     const input = h('input', { name: f.name, type: f.type || 'text', placeholder: f.placeholder || '', required: !!f.required, autocomplete: 'off', spellcheck: false });
@@ -120,6 +137,24 @@ function ask({ title, text, fields = [], submit = 'OK', danger, onSubmit }) {
     return input;
   });
   const ok = h(danger ? 'button.danger' : 'button.primary', {}, submit);
+  const values = () => Object.fromEntries(inputs.map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value]));
+  const look = onPreview && h('button', {
+    type: 'button',
+    onclick: async () => {
+      error.hidden = true;
+      look.disabled = true;
+      look.setAttribute('aria-busy', 'true');
+      try {
+        await onPreview(values(), () => dialog.open);
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+      } finally {
+        look.removeAttribute('aria-busy');
+        look.disabled = false;
+      }
+    },
+  }, withIcon('eye', 'Preview'));
   const form = h('form', { method: 'dialog' },
     h('h3', {}, title),
     text && h('p.muted', {}, text),
@@ -127,14 +162,14 @@ function ask({ title, text, fields = [], submit = 'OK', danger, onSubmit }) {
       ? h('label.check', {}, inputs[i], f.label)
       : h('label', {}, f.label, inputs[i], f.hint && h('small.muted', {}, f.hint)))),
     error,
-    h('div.actions', {}, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), ok));
+    h('div.actions', {}, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), look, ok));
   const dialog = h('dialog', {}, form);
   form.onsubmit = async (e) => {
     e.preventDefault();
     error.hidden = true;
     ok.disabled = true;
     try {
-      await onSubmit(Object.fromEntries(inputs.map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value])));
+      await onSubmit(values());
       dialog.close();
     } catch (err) {
       error.textContent = err.message;

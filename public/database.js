@@ -34,7 +34,8 @@ function databaseView(view, server, alive) {
         h('div.row.spread', {}, h('h3', {}, withIcon('database', s.engine || 'MySQL')), h(`span.badge${s.engine ? (on ? '.on' : '.off') : ''}`, {}, s.engine ? (on ? 'Running' : 'Stopped') : 'Not installed')),
         h('p.muted', {}, s.engine ? `Version ${s.version}` : 'The database server for WordPress, Laravel and similar.'),
         h('div.row', {}, !s.engine
-          ? h('button.primary', { disabled: job.running, 'data-job': 'install', onclick: (e) => busy(e.currentTarget, () => job.start('/install', { actions: ['install-mysql'] })) }, withIcon('download', 'Install MySQL'))
+          ? [h('button.primary', { disabled: job.running, 'data-job': 'install', onclick: (e) => busy(e.currentTarget, () => job.start('/install', { actions: ['install-mysql'] })) }, withIcon('download', 'Install MySQL')),
+            h('button', { disabled: job.running, 'data-job': 'preview', onclick: (e) => busy(e.currentTarget, () => preview(server, 'install', { actions: ['install-mysql'] }, alive)) }, withIcon('eye', 'Preview'))]
           : on ? [service('Restart', 'restart', 'rotate-cw'), service('Stop', 'stop', 'square')] : service('Start', 'start', 'play'))),
       h('div.card', {},
         h('div.row.spread', {}, h('h3', {}, withIcon('table-2', 'phpMyAdmin')), h(`span.badge${s.pma ? '.on' : ''}`, {}, s.pma ? 'Installed' : 'Not installed')),
@@ -56,6 +57,7 @@ function databaseView(view, server, alive) {
       ask({
         title: 'Install phpMyAdmin?', submit: 'Install',
         text: 'phpMyAdmin is not installed on this server. Nginx and PHP are installed too if they are missing. When it is done, click Open phpMyAdmin again.',
+        onPreview: (v, open) => preview(server, 'install', { actions: ['install-phpmyadmin'] }, open),
         onSubmit: () => job.start('/install', { actions: ['install-phpmyadmin'] }),
       });
       return;
@@ -83,6 +85,7 @@ function databaseView(view, server, alive) {
         { name: 'password', label: 'Password', value: randomPassword(), required: true },
         { name: 'admin', label: 'This user can manage all databases', type: 'checkbox' },
       ],
+      onPreview: (v, open) => preview(server, 'database', v, open),
       onSubmit: async (v) => {
         await api('POST', `${base}/databases`, v);
         setTimeout(() => showLogin(v)); // after this form has closed
@@ -102,6 +105,7 @@ function databaseView(view, server, alive) {
       title: `Delete database ${d.name}?`, submit: 'Delete database', danger: true,
       text: `${d.tables} ${d.tables === 1 ? 'table' : 'tables'} and all their data will be lost. This cannot be undone.${d.users.length ? ` The user ${d.users.join(', ')} is deleted too, unless it has access to something else.` : ''}`,
       fields: [{ name: 'confirm', label: `Type ${d.name} to confirm`, required: true }],
+      onPreview: (v, open) => preview(server, 'database-delete', { name: d.name }, open),
       onSubmit: async ({ confirm }) => {
         if (confirm !== d.name) throw new Error('The name does not match');
         await api('POST', `${base}/databases/delete`, { name: d.name });

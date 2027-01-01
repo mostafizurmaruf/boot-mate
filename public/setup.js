@@ -7,12 +7,14 @@ const SOFTWARE = [
 ];
 const missingSoftware = (s) => (s.apt ? SOFTWARE.filter((x) => !s[x.key]) : []);
 
-function askInstall(missing, start) {
+function askInstall(missing, server, start) {
+  const ticked = (v) => ({ actions: Object.keys(v).filter((k) => v[k]) });
   ask({
     title: 'Install server software', submit: 'Install',
     text: 'Untick anything you do not want. This takes a few minutes, and you can watch it work.',
     fields: missing.map((x) => ({ name: x.action, label: x.label, type: 'checkbox', value: true })),
-    onSubmit: (v) => start('/install', { actions: Object.keys(v).filter((k) => v[k]) }),
+    onPreview: (v, open) => preview(server, 'install', ticked(v), open),
+    onSubmit: (v) => start('/install', ticked(v)),
   });
 }
 
@@ -27,7 +29,7 @@ async function setupNotice(box, server, alive) { // called once the first number
     h('div', {}, h('h3', {}, missing.length === SOFTWARE.length ? 'This server is not set up yet' : 'Some software is not installed'),
       h('p.muted', {}, `Missing: ${missing.map((x) => x.label.replace(/ \(.*/, '')).join(', ')}`)),
     h('div.row', {},
-      h('button.primary', { onclick: () => askInstall(missing, async (url, body) => { await api('POST', `/servers/${server.id}${url}`, body); openTab('Setup'); }) }, withIcon('download', 'Install')),
+      h('button.primary', { onclick: () => askInstall(missing, server, async (url, body) => { await api('POST', `/servers/${server.id}${url}`, body); openTab('Setup'); }) }, withIcon('download', 'Install')),
       h('button', { onclick: () => { localStorage[key] = '1'; box.replaceChildren(); } }, withIcon('eye-off', 'Do not show again'))))));
 }
 
@@ -62,7 +64,8 @@ function setupView(view, server, alive) {
         h(`span.badge${version ? (!state || on ? '.on' : '.off') : ''}`, {}, version ? (state ? (on ? 'Running' : 'Stopped') : 'Installed') : 'Not installed')),
       h('p.muted', {}, version ? `Version ${version}` : blocked || about),
       h('div.row', {}, !version
-        ? h('button.primary', { disabled: job.running || !!blocked, 'data-job': blocked ? 'blocked' : 'install', onclick: (e) => busy(e.currentTarget, () => start('/install', { actions: [action] })) }, withIcon('download', `Install ${title}`))
+        ? [h('button.primary', { disabled: job.running || !!blocked, 'data-job': blocked ? 'blocked' : 'install', onclick: (e) => busy(e.currentTarget, () => start('/install', { actions: [action] })) }, withIcon('download', `Install ${title}`)),
+          h('button', { disabled: job.running || !!blocked, 'data-job': blocked ? 'blocked' : 'preview', onclick: (e) => busy(e.currentTarget, () => preview(server, 'install', { actions: [action] }, alive)) }, withIcon('eye', 'Preview'))]
         : service && (on ? [control('Restart', 'restart', 'rotate-cw'), control('Reload', 'reload', 'refresh-cw'), stoppable && control('Stop', 'stop', 'square')] : control('Start', 'start', 'play'))));
   }
 
@@ -70,7 +73,7 @@ function setupView(view, server, alive) {
     const missing = missingSoftware(s);
     more.replaceChildren(...(missing.length ? [h('div.card', {}, h('div.row.spread', {},
       h('p', {}, `Not installed: ${missing.map((x) => x.label.replace(/ \(.*/, '')).join(', ')}`),
-      h('button.primary', { disabled: job.running, 'data-job': 'all', onclick: () => askInstall(missing, start) }, withIcon('download', 'Install all'))))] : []));
+      h('button.primary', { disabled: job.running, 'data-job': 'all', onclick: () => askInstall(missing, server, start) }, withIcon('download', 'Install all'))))] : []));
     if (!s.apt) {
       steps.replaceChildren(h('div.card', {}, h('p', {}, 'Setup works on Ubuntu and Debian servers only. The dashboard and files still work here.')));
       sites.replaceChildren();
@@ -111,6 +114,7 @@ function setupView(view, server, alive) {
         { name: 'domains', label: 'Domain', placeholder: 'example.com www.example.com', hint: 'Separate several with a space. The folder is /var/www/ plus the first one.', required: true },
         { name: 'php', label: s.php ? 'Use PHP' : 'Use PHP (install PHP first)', type: 'checkbox', value: !!s.php },
       ],
+      onPreview: (v, open) => preview(server, 'site', v, open),
       onSubmit: async (v) => { await api('POST', `${base}/sites`, v); toast('Website added'); await load(); },
     });
   }
@@ -119,6 +123,7 @@ function setupView(view, server, alive) {
       title: `Turn on SSL for ${site.name}`, submit: 'Turn on SSL',
       text: `${domains.join(', ')} must already point to ${server.host}. This accepts the Let's Encrypt terms of service.`,
       fields: [{ name: 'email', label: 'Email for certificate notices (optional)', type: 'email' }],
+      onPreview: ({ email }, open) => preview(server, 'ssl', { name: site.name, domains: domains.join(' '), email }, open),
       onSubmit: ({ email }) => start('/sites/ssl', { name: site.name, domains: domains.join(' '), email }),
     });
   }
@@ -126,6 +131,7 @@ function setupView(view, server, alive) {
     ask({
       title: `Remove ${site.name}?`, submit: 'Remove', danger: true,
       text: `The website goes offline and its Nginx config is deleted. The files in ${site.root || 'its folder'} are kept.`,
+      onPreview: (v, open) => preview(server, 'site-delete', { name: site.name }, open),
       onSubmit: async () => { await api('POST', `${base}/sites/delete`, { name: site.name }); await load(); },
     });
   }

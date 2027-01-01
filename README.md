@@ -10,6 +10,7 @@ A simple VPS control panel that runs on your own computer and manages your serve
 - **Files**: browse, edit, upload (drag and drop), download, rename and delete
 - **Setup**: install Nginx, PHP and Certbot with a click, add websites, and turn on free SSL
 - **Database**: install MySQL, create databases and users, and open phpMyAdmin privately through SSH
+- **Preview**: see what an install, website, SSL or database action would do, with its exact commands, before anything changes
 - **Logs**: live Nginx, PHP, MySQL and system errors in one place
 - **Several servers**: switch between them from the sidebar
 - **SSH key guide**: commands to copy if you have never made a key
@@ -68,7 +69,7 @@ PORT=4600 ./start.sh
 - The server's host key is remembered on first connect. If it changes later, the panel refuses to connect.
 - phpMyAdmin listens on the server's own `127.0.0.1` and opens through your SSH connection.
 
-Deleting files or databases and clearing logs happens on the server and cannot be undone. The panel asks before each one.
+Deleting files or databases and clearing logs happens on the server and cannot be undone. The panel asks before each one. **Preview** only reads from the server; it does not run the action.
 
 Found a security problem? Please message me on LinkedIn instead of opening a public issue.
 
