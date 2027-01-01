@@ -9,7 +9,7 @@ const missingSoftware = (s) => (s.apt && !s.panel ? SOFTWARE.filter((x) => !s[x.
 
 // For a server that another control panel already manages: where to log in, and why Setup is off.
 function panelCard(panel, ...buttons) {
-  return h('div.card', {}, h('div.row.spread', {},
+  return h('div.card.alert', {}, h('div.row.spread', {},
     h('div', {}, h('h3', {}, withIcon('layout-dashboard', `${panel.name} is installed on this server`)),
       h('p', {}, 'Log in to it for websites, SSL and software: ', h('a', { href: panel.url, target: '_blank', rel: 'noreferrer' }, panel.url)),
       h('p.muted', {}, `BootMate does not install software or change websites here, so it cannot break what ${panel.name} manages. If the page does not open, allow port ${panel.port} in your provider's firewall.`)),

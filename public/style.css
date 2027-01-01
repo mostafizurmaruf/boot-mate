@@ -69,6 +69,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; m
 input:not([type=checkbox]), textarea { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.card.alert { background: var(--bad-tint); border-color: var(--bad); }
+.alert h3, .alert h3 .icon, .alert p, .alert a:not(.button) { color: var(--bad-text); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 .center { text-align: center; padding: 56px 16px; }
