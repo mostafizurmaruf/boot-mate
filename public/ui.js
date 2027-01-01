@@ -35,6 +35,21 @@ function saveServers(list) {
 // withIcon('plus', 'Add') is the content of a button with an icon.
 const withIcon = (name, text) => [icon(name), text];
 
+// A line of code with a Copy button. The text is read on click, so it may change later.
+function copyRow(code) {
+  const copy = h('button', {
+    'aria-label': 'Copy',
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.replaceChildren(...withIcon('check', 'Copied'));
+        setTimeout(() => copy.replaceChildren(...withIcon('copy', 'Copy')), 1500);
+      } catch { toast('Could not copy. Select the text instead.'); }
+    },
+  }, withIcon('copy', 'Copy'));
+  return h('div.command', {}, code, copy);
+}
+
 // Errors shown since the page was opened, for the Logs screen. Memory only.
 const appErrors = [];
 function noteError(message) {

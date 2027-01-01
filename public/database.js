@@ -4,6 +4,41 @@ function randomPassword() {
   return [...crypto.getRandomValues(new Uint8Array(64))].filter((b) => b < 224).slice(0, 20).map((b) => chars[b % 56]).join('');
 }
 
+// Where each panel keeps the MySQL root password. `show` is a command to run on the server.
+const ROOT_PASSWORD = {
+  aapanel: { text: 'In aaPanel open Databases and click "Root password". Copy the password it shows. Do not change it.' },
+  cloudpanel: { text: 'This prints the login. Copy the password of the root user.', show: 'clpctl db:show:master-credentials', host: '127.0.0.1' },
+  hestiacp: { text: 'This prints the login. Copy the text between the quotes after PASSWORD=.', show: 'cat /usr/local/hestia/conf/mysql.conf' },
+  vestacp: { text: 'This prints the login. Copy the text between the quotes after PASSWORD=.', show: 'cat /usr/local/vesta/conf/mysql.conf' },
+  cyberpanel: { text: 'This prints the password.', show: 'cat /etc/cyberpanel/mysqlPassword' },
+};
+
+// Shown when MySQL refuses root: how to give BootMate the password the other panel has set.
+function mysqlLoginGuide(s, server, retry) {
+  const sudo = server.user === 'root' ? '' : 'sudo ';
+  const from = ROOT_PASSWORD[s.panel?.key];
+  const row = (text) => copyRow(h('code', { style: 'white-space:pre-wrap' }, text));
+  const step = (title, ...body) => h('li', {}, h('h3', {}, title), ...body);
+  const p = (...text) => h('p', {}, ...text);
+  return h('div.card.guide', {},
+    h('h3', {}, withIcon('key-round', 'MySQL needs its root password')),
+    p(`${s.panel ? s.panel.name : 'Another panel, or someone before you,'} set a password for the MySQL root user, and BootMate does not know it. Save it once in a file that only BootMate uses. Run the commands on the server, logged in over SSH.`),
+    p('Safe on a live server: nothing is restarted, the MySQL password stays the same, and the files of your websites and other panels are not touched.'),
+    h('ol', {},
+      step('Find the MySQL root password',
+        p(from ? from.text : `Look in the database settings of ${s.panel ? s.panel.name : 'the panel you use, or in the notes from when MySQL was installed'}.`),
+        from?.show && row(sudo + from.show),
+        !from?.show && s.panel && h('p', {}, h('a', { href: s.panel.url, target: '_blank', rel: 'noreferrer' }, `Open ${s.panel.name}`))),
+      step('Save it on the server', row(`${sudo}mkdir -p -m 700 /root/.bootmate`), row(`${sudo}nano /root/.bootmate/.my.cnf`),
+        p('Paste this and put your password between the quotes.'),
+        row(`[client]\nuser=root\npassword="YOUR_ROOT_PASSWORD"${from?.host ? `\nhost=${from.host}` : ''}`),
+        p('Press Ctrl+O and Enter to save, then Ctrl+X to close.')),
+      step('Make it private and test it', row(`${sudo}chmod 600 /root/.bootmate/.my.cnf`), row(`${sudo}env HOME=/root/.bootmate mysql -e "SHOW DATABASES;"`),
+        p('You should see a list of databases. "Access denied" means the password is wrong.')),
+      step('Come back here', h('p', {}, h('button.primary', { onclick: (e) => busy(e.currentTarget, retry) }, withIcon('refresh-cw', 'Try again'))),
+        h('p.muted', {}, `If you change the root password later, change it in this file too. To undo all of this: ${sudo}rm -r /root/.bootmate`))));
+}
+
 function databaseView(view, server, alive) {
   const base = `/servers/${server.id}`;
   const top = h('div.steps', {}, loading('Reading the databases'));
@@ -44,6 +79,13 @@ function databaseView(view, server, alive) {
         h('p.muted', {}, s.panel && !s.pma ? `Use the database tools in ${s.panel.name}.` : !s.engine ? 'Install MySQL first.' : 'Log in with a database user you created below. It opens through SSH and is not public.'),
         h('div.row', {}, h('button.primary', { disabled: job.running || !s.engine || (!!s.panel && !s.pma), 'data-job': s.engine && (s.pma || !s.panel) ? 'pma' : 'blocked', onclick: (e) => openPma(s, e.currentTarget) }, withIcon('external-link', 'Open phpMyAdmin')))));
 
+    if (s.denied) {
+      list.replaceChildren(mysqlLoginGuide(s, server, async () => {
+        await load();
+        if (list.querySelector('.guide')) toast('MySQL still does not accept the password.');
+      }));
+      return;
+    }
     list.replaceChildren(h('div.card', {},
       h('div.row.spread', {}, h('h3', {}, withIcon('list', 'Databases')), h('button.primary', { disabled: !on, onclick: () => create() }, withIcon('plus', 'Create database'))),
       !s.databases.length ? h('p.muted', { style: 'margin-top:8px' }, on ? 'No databases yet.' : s.engine ? 'Start the database server to see its databases.' : 'Install MySQL to create databases.')

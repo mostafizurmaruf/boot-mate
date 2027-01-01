@@ -14,17 +14,7 @@ function sshGuide() {
     const set = () => { code.textContent = make(host()); };
     updates.push(set);
     set();
-    const copy = h('button', {
-      'aria-label': 'Copy command',
-      onclick: async () => {
-        try {
-          await navigator.clipboard.writeText(code.textContent);
-          copy.replaceChildren(...withIcon('check', 'Copied'));
-          setTimeout(() => copy.replaceChildren(...withIcon('copy', 'Copy')), 1500);
-        } catch { toast('Could not copy. Select the text instead.'); }
-      },
-    }, withIcon('copy', 'Copy'));
-    return h('div.command', {}, code, copy);
+    return copyRow(code);
   }
   // The last command connects from here. It can be edited, for another port or key path.
   function connectRow() {
