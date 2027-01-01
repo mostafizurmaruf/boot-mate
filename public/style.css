@@ -172,6 +172,9 @@ pre { background: var(--sunken); border-radius: 6px; padding: 12px; margin: 12px
 .log .warn { border-color: var(--warn); }
 .log p { padding: 8px 12px; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 15px; }
 
+.shell { height: calc(100vh - 255px); min-height: 280px; margin-top: 12px; padding: 10px; border-radius: 8px; background: #121917; overflow: hidden; }
+.shell .xterm { height: 100%; }
+
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 22px; width: min(480px, calc(100vw - 32px)); }
 dialog::backdrop { background: #0007; }
 dialog form { display: grid; gap: 14px; }
@@ -208,7 +211,7 @@ dialog.editor textarea { resize: none; font: 13px/1.55 ui-monospace, monospace; 
 @media (max-width: 760px) {
   body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   aside { position: static; height: auto; padding: 14px; gap: 14px; }
-  #tabs { grid-template-columns: repeat(5, 1fr); }
+  #tabs { grid-template-columns: repeat(6, 1fr); }
   #tabs button { flex-direction: column; justify-content: center; align-items: center; gap: 3px; padding: 8px 2px; font-size: 13px; }
   main { padding: 18px 14px; }
   .files .opt { display: none; }

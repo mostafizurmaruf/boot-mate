@@ -7,6 +7,7 @@ const files = require('./lib/files');
 const setup = require('./lib/setup');
 const database = require('./lib/database');
 const logs = require('./lib/logs');
+const terminal = require('./lib/terminal');
 
 const PORT = Number(process.env.PORT) || 4500;
 const { AppError } = ssh;
@@ -25,11 +26,14 @@ app.use((req, res, next) => {
     }
     res.setHeader('Cache-Control', 'no-store');
   }
-  res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://localhost:${PORT}; frame-ancestors 'none'`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   next();
 });
 app.use(express.static(path.join(__dirname, 'public')));
+for (const file of ['@xterm/xterm/lib/xterm.js', '@xterm/xterm/css/xterm.css', '@xterm/addon-fit/lib/addon-fit.js']) {
+  app.get(`/xterm/${path.basename(file)}`, (req, res) => res.sendFile(require.resolve(file)));
+}
 // Uploads are streamed as they are, even when the file itself is JSON.
 const json = express.json({ limit: '8mb' });
 app.use((req, res, next) => (req.path.endsWith('/upload') ? next() : json(req, res, next)));
@@ -141,10 +145,11 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.message, code: err.code });
 });
 
-app.listen(PORT, '127.0.0.1', (err) => {
+const server = app.listen(PORT, '127.0.0.1', (err) => {
   if (err) {
     console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} is in use. Try: PORT=4600 npm start` : err.message);
     process.exit(1);
   }
   console.log(`Open http://localhost:${PORT}`);
 });
+terminal.attach(server, PORT);

@@ -1,8 +1,8 @@
-const VIEWS = { Dashboard: dashboardView, Files: filesView, Setup: setupView, Database: databaseView, Logs: logsView };
+const VIEWS = { Dashboard: dashboardView, Files: filesView, Setup: setupView, Database: databaseView, Logs: logsView, Terminal: terminalView };
 let servers = [];
 let current = null;
 let tab = 'Dashboard';
-const TAB_ICONS = { Dashboard: 'layout-dashboard', Files: 'folder-open', Setup: 'wrench', Database: 'database', Logs: 'scroll-text' };
+const TAB_ICONS = { Dashboard: 'layout-dashboard', Files: 'folder-open', Setup: 'wrench', Database: 'database', Logs: 'scroll-text', Terminal: 'terminal' };
 const link = {}; // server id -> 'on' | 'wait' | 'off', shown as the light beside each server
 const LINK_TEXT = { on: 'Connected', wait: 'Connecting', off: 'Not connected' };
 let screenId = 0; // goes up on every screen change, so old screens stop updating
@@ -139,6 +139,7 @@ $('#remove-server').onclick = () => {
     title: `Remove ${s.name} from the list?`, text: 'Nothing on the server changes.', submit: 'Remove', danger: true,
     onSubmit: async () => {
       await api('DELETE', `/servers/${s.id}`);
+      terminals.get(s.id)?.close();
       servers = servers.filter((x) => x !== s);
       saveServers(servers);
       servers.length ? select(servers[0]) : welcome();

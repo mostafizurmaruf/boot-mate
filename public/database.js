@@ -22,7 +22,7 @@ function mysqlLoginGuide(s, server, retry) {
   const p = (...text) => h('p', {}, ...text);
   return h('div.card.guide', {},
     h('h3', {}, withIcon('key-round', 'MySQL needs its root password')),
-    p(`${s.panel ? s.panel.name : 'Another panel, or someone before you,'} set a password for the MySQL root user, and BootMate does not know it. Save it once in a file that only BootMate uses. Run the commands on the server, logged in over SSH.`),
+    p(`${s.panel ? s.panel.name : 'Another panel, or someone before you,'} set a password for the MySQL root user, and BootMate does not know it. Save it once in a file that only BootMate uses. Run the commands on the server, in the Terminal tab.`),
     p('Safe on a live server: nothing is restarted, the MySQL password stays the same, and the files of your websites and other panels are not touched.'),
     h('ol', {},
       step('Find the MySQL root password',

@@ -13,6 +13,7 @@ A simple VPS control panel that runs on your own computer and manages your serve
 - **Preview**: see what an install, website, SSL or database action would do, with its exact commands, before anything changes
 - **Other panels**: finds aaPanel, CloudPanel, HestiaCP, CyberPanel and others, shows their login address, and leaves their websites and software alone
 - **Logs**: live Nginx, PHP, MySQL and system errors in one place
+- **Terminal**: a full shell on the server in your browser, over the same SSH connection
 - **Several servers**: switch between them from the sidebar
 - **SSH key guide**: commands to copy if you have never made a key
 - Light and dark mode, following your system
@@ -70,7 +71,7 @@ PORT=4600 ./start.sh
 - The server's host key is remembered on first connect. If it changes later, the panel refuses to connect.
 - phpMyAdmin listens on the server's own `127.0.0.1` and opens through your SSH connection.
 
-Deleting files or databases and clearing logs happens on the server and cannot be undone. The panel asks before each one. **Preview** only reads from the server; it does not run the action.
+Deleting files or databases and clearing logs happens on the server and cannot be undone. The panel asks before each one. Commands you type in **Terminal** run at once, with no check. **Preview** only reads from the server; it does not run the action.
 
 Found a security problem? Please message me on LinkedIn instead of opening a public issue.
 
