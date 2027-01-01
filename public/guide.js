@@ -4,8 +4,8 @@ function sshGuide() {
   const ip = h('input', { type: 'text', placeholder: '1.2.3.4', autocomplete: 'off', spellcheck: false, 'aria-label': 'VPS IP address' });
   const keyName = h('input', { type: 'text', value: 'bootmate', autocomplete: 'off', spellcheck: false, 'aria-label': 'Key name' });
   const key = () => `~/.ssh/${/^\w[\w.-]*$/.test(keyName.value.trim()) ? keyName.value.trim() : 'bootmate'}`;
-  const userName = h('input', { type: 'text', value: 'root', autocomplete: 'off', spellcheck: false, 'aria-label': 'User' });
-  const user = () => (/^[a-z_][a-z0-9_-]*$/.test(userName.value.trim()) ? userName.value.trim() : 'root');
+  const userName = h('input', { type: 'text', value: 'bootmate', autocomplete: 'off', spellcheck: false, 'aria-label': 'User' });
+  const user = () => (/^[a-z_][a-z0-9_-]*$/.test(userName.value.trim()) ? userName.value.trim() : 'bootmate');
   const host = () => (/^[\w.:-]+$/.test(ip.value.trim()) ? ip.value.trim() : 'YOUR_VPS_IP');
   ip.oninput = keyName.oninput = userName.oninput = () => updates.forEach((f) => f());
 
@@ -33,13 +33,13 @@ function sshGuide() {
     h('h3', {}, withIcon('key-round', 'Log in to a VPS with an SSH key')),
     p('Run these in a terminal on this computer. You make the key once and can use it for every server.'),
     h('div.inputs', {}, h('label', {}, 'Key name', keyName), h('label', {}, 'User', userName), h('label', {}, 'VPS IP address', ip)),
-    h('p.muted', {}, 'These are filled into the commands below. User is root on DigitalOcean and most providers. Google Cloud does not allow root, so type another name there, such as bootmate.'),
+    h('p.muted', {}, 'These are filled into the commands below. The user must exist on the VPS. Google Cloud creates bootmate from the key itself. On DigitalOcean and most other providers, type root instead.'),
     h('ol', {},
       step('Create the key', command(() => `ssh-keygen -t ed25519 -f ${key()} -C ${user()}`),
         p('It asks for a passphrase. Press Enter twice for none, or type one for extra safety. If it asks "Overwrite (y/n)?", you already have this key: answer n and go to the next step.')),
       step('Copy the public key to your provider', command(() => `cat ${key()}.pub`),
         p('Copy the whole line it prints and paste it into the "SSH key" box on your provider\'s website when you create the VPS. It looks like this example:'),
-        h('pre', {}, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...EXAMPLE...x7Qk root'),
+        h('pre', {}, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...EXAMPLE...x7Qk bootmate'),
         p('Only share the file ending in .pub. Never give anyone the file without .pub.')),
       step('Check that it works', command((ip4) => `ssh -i ${key()} ${user()}@${ip4}`),
         p('Answer yes the first time. If you get in without the server\'s password, it works. Type exit to leave.'))));

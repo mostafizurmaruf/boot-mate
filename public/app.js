@@ -69,7 +69,7 @@ function addServer() {
   ask({
     title: 'Add server', submit: 'Add',
     fields: [
-      { name: 'command', label: 'SSH command', placeholder: 'ssh -i ~/.ssh/bootmate root@1.2.3.4', required: true, hint: 'Saved in this browser only. The key itself is never saved, just its path.' },
+      { name: 'command', label: 'SSH command', placeholder: 'ssh -i ~/.ssh/bootmate bootmate@1.2.3.4', required: true, hint: 'Saved in this browser only. The key itself is never saved, just its path.' },
       { name: 'name', label: 'Name (optional)', placeholder: 'My VPS' },
     ],
     onSubmit: async (v) => {
