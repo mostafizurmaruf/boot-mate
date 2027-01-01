@@ -31,7 +31,7 @@ cd boot-mate
 ./start.sh
 ```
 
-Your browser opens http://localhost:4500. Click **Add server** and paste the SSH command you already use:
+Your browser opens http://localhost:4500. Fill in your key name, user and VPS IP, or edit the SSH command at the bottom, then click **Connect**:
 
 ```
 ssh -i ~/.ssh/bootmate root@1.2.3.4

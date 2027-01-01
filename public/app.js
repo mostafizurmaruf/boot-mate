@@ -7,9 +7,17 @@ const link = {}; // server id -> 'on' | 'wait' | 'off', shown as the light besid
 const LINK_TEXT = { on: 'Connected', wait: 'Connecting', off: 'Not connected' };
 let screenId = 0; // goes up on every screen change, so old screens stop updating
 
+// The sidebar stays hidden (see index.html) until the first server has finished loading, or has failed to.
+let sideReady = false;
+function showSide() {
+  sideReady = true;
+  renderNav();
+}
+
 function renderNav() {
   $('#servers').replaceChildren(...servers.map((s) => h('button', { 'aria-current': s === current && 'true', title: LINK_TEXT[link[s.id]], onclick: () => select(s) },
     h(`i.led${link[s.id] ? '.' + link[s.id] : ''}`), h('span', {}, s.name, h('small', {}, `${s.user}@${s.host}`)))));
+  document.body.classList.toggle('no-side', !sideReady);
   $('#tabs').hidden = !current;
   $('#head').hidden = !current || !tab; // no tab while the SSH key guide is open
   if (!current) return;
@@ -52,6 +60,7 @@ async function openTab(name, arg) {
   } catch (e) {
     setLink(server, 'off');
     if (!alive()) return;
+    showSide();
     const retry = () => openTab(name, arg);
     view.replaceChildren(h('div.card.center', {}, icon(e.code === 'PASSPHRASE' ? 'key-round' : 'server'), h('h3', {}, 'Not connected'), h('p.error', {}, e.message), h('button.primary', {
       onclick: () => (e.code !== 'PASSPHRASE' ? retry() : ask({
@@ -73,17 +82,32 @@ function addServer() {
       { name: 'name', label: 'Name (optional)', placeholder: 'My VPS' },
     ],
     onSubmit: async (v) => {
-      const s = await api('POST', '/servers', v);
-      if (servers.some((x) => x.host === s.host && x.port === s.port && x.user === s.user)) {
-        await api('DELETE', `/servers/${s.id}`);
-        throw new Error('This server is already in the list');
-      }
-      servers.push(s);
-      saveServers(servers);
+      const { server, known } = await saveServer(v);
+      if (known) throw new Error('This server is already in the list');
       tab = 'Dashboard';
-      select(s);
+      select(server);
     },
   });
+}
+
+// Adds a server to the list, or finds the one already there.
+async function saveServer(v) {
+  const s = await api('POST', '/servers', v);
+  const known = servers.find((x) => x.host === s.host && x.port === s.port && x.user === s.user);
+  if (known) {
+    await api('DELETE', `/servers/${s.id}`);
+    return { server: known, known: true };
+  }
+  servers.push(s);
+  saveServers(servers);
+  return { server: s, known: false };
+}
+
+// The Connect button in the SSH key guide.
+async function connectTo(command) {
+  const { server } = await saveServer({ command });
+  tab = 'Dashboard';
+  select(server);
 }
 
 function openGuide() {
@@ -98,13 +122,14 @@ function openGuide() {
 function welcome() {
   screenId++;
   current = null;
+  sideReady = servers.length > 0;
   renderNav();
   $('#view').replaceChildren(aboutBar(), sshGuide());
 }
 
 $('#brand').prepend(icon('server'));
 $('#add-server').append(...withIcon('plus', 'Add server'));
-$('#remove-server').append(icon('trash-2'));
+$('#remove-server').append(...withIcon('trash-2', 'Remove'));
 $('#open-guide').append(...withIcon('key-round', 'SSH key guide'));
 $('#open-guide').onclick = openGuide;
 $('#add-server').onclick = addServer;

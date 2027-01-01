@@ -57,6 +57,7 @@ function dashboardView(view, server, alive) {
         if (body.hidden) {
           wait.remove();
           body.hidden = false;
+          showSide();
           setupNotice(notice, server, alive);
         }
         setSubtitle(['server', s.hostname], ['hard-drive', s.os], ['clock', `Up ${uptime(s.uptime)}`]);
@@ -72,6 +73,7 @@ function dashboardView(view, server, alive) {
         if (!alive()) return;
         delay = retry.failed();
         wait.remove();
+        showSide();
         warning.textContent = `${e.message}. Trying again in ${delay / 1000} seconds.`;
         warning.hidden = false;
       }
